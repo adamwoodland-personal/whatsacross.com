@@ -7,7 +7,7 @@
 //    a layer needs them.
 //  - Other images: CACHE-FIRST.
 //  - Bump CACHE on deploys that change any precached file, the /data/ ones included.
-const CACHE = 'wa-v14';
+const CACHE = 'wa-v15';
 // "/" and folder URLs only, never ".../index.html": since 2026-11-27 those 301 to their folder, and a cached
 // redirect cannot be served for a navigation (Chromium refuses it), which would break the offline fallback.
 const CORE = [
