@@ -7,7 +7,7 @@
 //    a layer needs them.
 //  - Other images: CACHE-FIRST.
 //  - Bump CACHE on deploys that change any precached file, the /data/ ones included.
-const CACHE = 'wa-v16';
+const CACHE = 'wa-v17';
 // "/" and folder URLs only, never ".../index.html": since 2026-11-27 those 301 to their folder, and a cached
 // redirect cannot be served for a navigation (Chromium refuses it), which would break the offline fallback.
 const CORE = [
@@ -127,14 +127,19 @@ self.addEventListener('fetch', (e) => {
 		return;
 	}
 
+	// A page is stored and looked up under its address without the query or the "#" part (2026-12-14):
+	// an old ?at= link, or a #at= one, must not leave the place in Cache Storage. The page is the same
+	// file whatever the query, so that copy is the clean page, and it serves any of its links offline.
+	const url = new URL(req.url);
+	const key = req.mode === 'navigate' ? url.origin + url.pathname : req;
 	e.respondWith(
 		fetch(req)
 			.then((res) => {
-				if (res.ok) { const copy = res.clone(); e.waitUntil(caches.open(CACHE).then((c) => c.put(req, copy))); }
+				if (res.ok) { const copy = res.clone(); e.waitUntil(caches.open(CACHE).then((c) => c.put(key, copy))); }
 				return res;
 			})
 			.catch(async () => {
-				const hit = await caches.match(req);
+				const hit = await caches.match(key);
 				if (hit) return hit;
 				if (req.mode === 'navigate') { const shell = await caches.match('/'); if (shell) return shell; }
 				return Response.error();
