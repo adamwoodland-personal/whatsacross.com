@@ -19,12 +19,13 @@ Free, runs entirely in your browser, no account, no adverts.
 - Paths continue past the antipode until they hit land. The antipode itself is marked and
   named.
 - Country names on the globe, decluttered by zoom; crisp vector coastlines at any zoom.
-- **Share this view** — every pick puts `?at=lat,lon` in the address bar; the Share button uses
-  the native share sheet where available, otherwise copies the link. The exception is a pick from
-  your device location (Anywhere / Over land): it is never written to the address bar, and
-  **Share this area** sends only the area, rounded to 0.1° (about 11 km), as `#at=lat,lon` - a
-  fragment, which browsers never send to the server. "Weather here" opens weathermodels.app, a
-  separate site, with the point (or, from your device location, the rounded area).
+- **Share this view** — every pick puts `#at=lat,lon` in the address bar: a fragment, which
+  browsers never send to the server, so a place you looked up stays out of its logs (older
+  `?at=lat,lon` links still open). The Share button uses the native share sheet where available,
+  otherwise copies the link. The exception is a pick from your device location (Anywhere / Over
+  land): it is never written to the address bar, and **Share this area** sends only the area,
+  rounded to 0.1° (about 11 km). "Weather here" opens weathermodels.app, a separate site, with the
+  point (or, from your device location, the rounded area), also after a `#`.
 - **Three modes** — *Coast* (default) snaps to the water's edge and follows each direction across
   the sea; *Anywhere* starts from the exact point, on land or at sea, and follows each direction
   to the first land that isn't the country you're in (from Berlin, east is Poland at 80 km);

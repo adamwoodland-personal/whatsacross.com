@@ -432,8 +432,8 @@ function homeCountry(p) {
 // jump handler / dailyAnswer).
 const STEPS = [0.25, 0.1];
 let STEP = 0.25;
-// A shared view's settings: ?at=… is the normal form; #at=… is what Share writes for a view
-// picked from the device's own location (a fragment never reaches the server - see shareView).
+// A shared view's settings: #at=… is the normal form (a fragment never reaches the server - see
+// writeUrl and shareView); ?at=… is the older form, still read for links made before 2026-12-14.
 const linkParams = () => new URLSearchParams(/^#at=/.test(location.hash) ? location.hash.slice(1) : location.search);
 try { const s = parseFloat(localStorage.getItem('nl-step')); if (STEPS.includes(s)) STEP = s; } catch (e) { /* ignore */ }
 { const s = parseFloat(linkParams().get('step')); if (STEPS.includes(s)) STEP = s; }
@@ -802,17 +802,19 @@ function writeUrl() {
   // A pick from the device's own location (Request Location in Anywhere / Over land, and any
   // re-pick of it after a mode, detail or map change) stays out of the address bar: a reload
   // would send it to the server, and history and copied links would keep it. Share offers the
-  // rounded area instead (shareView). A view opened from such a #at= link keeps that form.
+  // rounded area instead (shareView). Every other pick goes after a "#" (#at=), which the browser
+  // never sends to the server, so a searched-for home town stays out of the logs on a reload or a
+  // shared link (it was ?at= until 2026-12-14; older ?at= links still open, and are rewritten).
   const src = lastPick && lastPick.src;
   if (src === 'gps') history.replaceState(null, '', location.pathname);
-  else if (src === 'frag') history.replaceState(null, '', `${location.pathname}#at=${lastAt}${urlExtras()}`);
-  else history.replaceState(null, '', `?at=${lastAt}${urlExtras()}`);
-  // The picked point's forecast on weathermodels.app, a separate site (same ?at=lat,lon
-  // convention). The link carries the point, so from a GPS pick it carries only the area.
+  else history.replaceState(null, '', `${location.pathname}#at=${lastAt}${urlExtras()}`);
+  // The picked point's forecast on weathermodels.app, a separate site (its #at=lat,lon links:
+  // after a "#", so the point never reaches that site's server logs; changed from ?at= 2026-12-14).
+  // The link carries the point, so from a GPS pick it carries only the area.
   const wl = $('#weatherLink');
   // tmp=1: weathermodels.app shows the place without adding it to its recent-places tabs
   if (wl) {
-    wl.href = `https://weathermodels.app/?at=${src === 'gps' ? lastAtCoarse : lastAt}&n=${encodeURIComponent(lastWeatherName)}&tmp=1`;
+    wl.href = `https://weathermodels.app/#at=${src === 'gps' ? lastAtCoarse : lastAt}&n=${encodeURIComponent(lastWeatherName)}&tmp=1`;
     wl.title = src === 'gps'
       ? 'Opens weathermodels.app, a separate site, with your area rounded to about 10 km'
       : 'Opens weathermodels.app, a separate site, with this point\'s coordinates';
@@ -1257,7 +1259,8 @@ function drawLegend(res) {
 
 let lastPick = null;
 // src: undefined for an ordinary pick, 'gps' for the device's own location (kept out of the
-// address bar), 'frag' for a view opened from a shared #at= link (kept in the fragment).
+// address bar), 'frag' for a view opened from a shared #at= link (since 2026-12-14 every other pick
+// is written as #at= too, so 'frag' now only matters as "not gps").
 function pick(lat, lon, src) {
   const t0 = performance.now();
   const res = analyze(lat, lon);
@@ -1368,7 +1371,7 @@ async function shareView() {
   }
 }
 
-// A shared link (?at=lat,lon) reopens the same view.
+// A shared link (#at=lat,lon, or an older ?at=) reopens the same view.
 function pickFromUrl() {
   // An installed app launches with whatever URL was on screen when it was added — replaying a
   // pick every launch (and scrolling to it) is not what anyone wants, so standalone ignores ?at.
